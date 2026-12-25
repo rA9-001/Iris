@@ -3,8 +3,8 @@
 > *îris* (ἶρις) — the rainbow, and the messenger who travelled it. The same word gives the
 > eye its iris, the ring that opens and closes to let the light in.
 
-A video player for Windows. Opens in about 0.7 seconds, plays anything, and gets out of the
-way. No media library, no toolbars, no update nagger.
+A video player for Windows. Opens in under a tenth of a second, plays anything, and gets out
+of the way. No media library, no toolbars, no update nagger.
 
 Decoding goes to libvlc, which plays essentially every container and codec you will meet
 (MP4, MKV, AVI, MOV, WebM, TS, FLV, HEVC, AV1, VP9 …) with hardware decoding on by default.
@@ -14,9 +14,10 @@ Everything above the picture is custom.
 
 ## Install
 
-Build it (see [Building](#building)) and put `dist\` wherever you want it to live. `Iris.exe`
-and the `libvlc\` folder next to it must travel together. There is no installer, and nothing
-is written outside your own user account.
+Download the zip from the [latest release](https://github.com/rA9-001/Iris/releases/latest),
+unzip it wherever you want it to live and run `Iris.exe`. It needs Windows 10 or 11 (64-bit)
+and nothing else. `Iris.exe` and the `libvlc\` folder next to it must travel together. There is
+no installer, and nothing is written outside your own user account.
 
 To make Windows open videos with it: start Iris, click *Set Iris as your default player*, then
 *Set up Iris*. `Iris.exe --set-default` does the same without a window, and `Iris.exe --remove`
@@ -53,19 +54,19 @@ German, switched in Settings or on first run.
 
 ## Building
 
-Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+Requires [Rust](https://rustup.rs) with the MSVC toolchain.
 
 ```
-dotnet publish src/Iris -c Release -o dist
+.\build.ps1
 ```
 
-That produces `dist\Iris.exe` and the `libvlc\` folder it needs. Run the exe directly — `dotnet
-run` re-runs the build and takes about seven times longer to reach a window.
+That produces `dist\Iris.exe` and the `libvlc\` folder it needs, taking libvlc from VideoLAN's
+NuGet package. `cargo test` runs the tests.
 
 ## Docs
 
-[How it works](docs/internals.md) — launch time, rendering, file associations, layout, limitations.
+[How it works](docs/internals.md) — launch time, drawing, file associations, limitations.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). libvlc is LGPL 2.1 or later.
