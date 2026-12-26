@@ -1,6 +1,7 @@
 #![windows_subsystem = "windows"]
 
 mod associations;
+mod bundle;
 mod clip;
 mod engine;
 mod folder;
@@ -22,6 +23,7 @@ fn main() {
     match argument.to_str().unwrap_or_default().to_ascii_lowercase().as_str() {
         // Sets Iris up with Windows without opening a window, so it can be run again after
         // moving the exe. The exit code is the number of file types that open in Iris.
+        "--set-default" if settings::profile().is_some() => return,
         "--set-default" => {
             // The names this writes into the registry are read by people.
             loc::set_language(settings::Settings::load().language);
@@ -29,7 +31,12 @@ fn main() {
             std::process::exit(claimed as i32);
         }
         // The other half: takes every key back out. A portable program has no uninstaller.
-        "--remove" => return associations::unregister(),
+        "--remove" => {
+            if settings::profile().is_none() {
+                associations::unregister();
+            }
+            return bundle::remove();
+        }
         // Part of the build: see `engine::load`.
         "--build-cache" => std::process::exit(!engine::build_cache() as i32),
         _ => {}

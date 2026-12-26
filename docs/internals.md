@@ -8,8 +8,8 @@ See the [README](../README.md) for what Iris is and how to run it.
 
 ## The shape of it
 
-One native exe of about 670 KB, written in Rust against the Windows API. No runtime, no UI
-framework. libvlc sits in a folder next to it and is loaded when the program starts.
+One native exe, written in Rust against the Windows API. No runtime, no UI framework. Iris itself
+is about 700 KB of it; the other 26 MB are libvlc, packed.
 
 | Thread | Does |
 | --- | --- |
@@ -23,6 +23,7 @@ framework. libvlc sits in a folder next to it and is loaded when the program sta
 | --- | --- |
 | `main.rs` | Entry point and command line |
 | `engine.rs` | libvlc: loading it, the command loop, its events |
+| `bundle.rs`, `tools/pack.rs` | Unpacking libvlc from the exe; putting it in |
 | `instance.rs` | One window for all files |
 | `associations.rs`, `registry.rs` | File types, defaults, *Open with* |
 | `clip.rs`, `frame.rs` | Saving a clip; copying a frame |
@@ -57,8 +58,8 @@ What gets it there:
   once (`Iris.exe --build-cache`), and with `--no-plugins-scan` libvlc then reads one file and
   loads only the plugins a video needs. That is 30 ms instead of a second, and on a first
   launch after a download, when a virus scanner looks at every DLL, instead of many seconds.
-  Paths in it are relative and time stamps are not compared, so the folder can be moved and
-  zipped. If the file is missing, Iris makes it.
+  Paths in it are relative and time stamps are not compared, so it can be packed on one computer
+  and used on another. If the file is missing, Iris makes it.
 - **The engine and the window start side by side.** Both take about as long.
 - **The graphics driver is loaded from the first moment.** Creating a Direct3D device takes 300
   to 450 ms on an NVIDIA card, nearly all of it the driver loading itself, and libvlc only gets
@@ -76,6 +77,24 @@ What gets it there:
 What is left is mostly Windows creating and showing a window. An empty one costs 30 ms.
 
 `IRIS_TRACE=1` writes the phases of a launch to `%TEMP%\iris-trace-<pid>.log`.
+
+### One file
+
+Windows can only load a DLL from a file, so libvlc cannot run from inside the exe. The first start
+unpacks it into `%LocalAppData%\Iris\libvlc-<id>`, on several threads and beside the window
+appearing: half a second, and the first video shows after 0.8 seconds instead of 0.4. Every later
+start finds the folder and never touches the packed copy, so the size of the exe costs nothing.
+Measured against the same version with libvlc in a folder beside it, there is no difference.
+
+- **The id is made from the content.** A new Iris with the same libvlc uses the same folder. One
+  with another libvlc makes its own and deletes the old one.
+- **The folder has another name until it is complete**, so a start that was cut short is not taken
+  for a finished one. If a part of it goes missing later, it is unpacked again.
+- **The packing is Windows' own** (LZMS, `cabinet.dll`), so there is no code for it in Iris.
+- **The parts a player never uses are left out**: sending and recording streams, finding them on the
+  network, web pages, visualisations. No decoder is among them.
+
+A plain `cargo build` carries no libvlc and looks for it in `libvlc\win-x64` next to the exe.
 
 ### No flicker
 
@@ -150,7 +169,7 @@ app: that is a decision you made. Most types are not actually decided, though. F
 For a type an installed app holds, the dialog names it and links to the page in Settings.
 
 `Iris.exe --set-default` does all of this without a window and exits with the number of types Iris
-ends up with; `--remove` undoes it. On launch Iris compares the registered path with its own and
+ends up with; `--remove` undoes it and deletes the unpacked libvlc. On launch Iris compares the registered path with its own and
 registers again if it was moved. Debug builds and runs with `IRIS_PROFILE` leave the registry alone.
 
 On Windows 11 *Play with Iris* is under **Show more options**: it is a classic shell verb.

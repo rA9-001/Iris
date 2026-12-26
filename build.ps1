@@ -1,6 +1,6 @@
-# Builds Iris and puts everything it needs into one folder.
+# Builds Iris as one exe with everything inside.
 #
-#   .\build.ps1                  into dist\
+#   .\build.ps1                  dist\Iris.exe
 #   .\build.ps1 -Output C:\Iris  somewhere else
 param([string]$Output = 'dist')
 
@@ -9,19 +9,12 @@ Set-Location $PSScriptRoot
 
 $vlc = '3.0.23.1'
 $sha256 = '70927afa9ad34b77e7d9a5e6d02cae099771f6eb3114da18111a4b76f65b836f'
-
-# The output is emptied first, so it has to be a build of Iris or nothing at all.
 $Output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
-if ((Test-Path "$Output\*") -and -not (Test-Path "$Output\Iris.exe")) {
-    throw "$Output is not empty and holds no Iris.exe, so it is left alone."
-}
-if (Get-Process Iris -ErrorAction SilentlyContinue | Where-Object Path -eq "$Output\Iris.exe") {
-    throw "Iris is running from $Output. Close it first."
-}
 
 # Rust writes the path of every library source file into the exe, home folder included.
 $cargo = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { "$HOME\.cargo" }
-cargo build --release --config "target.x86_64-pc-windows-msvc.rustflags=['--remap-path-prefix=$cargo=cargo']"
+$remap = "target.x86_64-pc-windows-msvc.rustflags=['--remap-path-prefix=$cargo=cargo']"
+cargo build --release --bin Iris --example pack --config $remap
 if ($LASTEXITCODE) { throw 'The build failed.' }
 
 # libvlc comes from VideoLAN's own NuGet package: the copy NuGet already has, or a download.
@@ -41,17 +34,24 @@ if (-not (Test-Path "$libvlc\libvlc.dll")) {
     }
 }
 
-if (Test-Path $Output) { Remove-Item $Output -Recurse -Force }
-$target = "$Output\libvlc\win-x64"
+$stage = "$PSScriptRoot\target\stage"
+$target = "$stage\libvlc\win-x64"
+if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory $target | Out-Null
-Copy-Item 'target\release\Iris.exe' $Output
+Copy-Item 'target\release\Iris.exe' $stage
 Copy-Item "$libvlc\libvlc.dll", "$libvlc\libvlccore.dll", "$libvlc\hrtfs", "$libvlc\plugins" $target -Recurse
-# Scripts for reading web pages. Iris plays files.
-Remove-Item "$target\plugins\lua" -Recurse -Force
+# What a player never does: read web pages with scripts, send or record streams, look for
+# them on the network, draw patterns to music. No decoder is among them.
+foreach ($unused in 'lua', 'access_output', 'stream_out', 'mux', 'services_discovery', 'visualization') {
+    Remove-Item "$target\plugins\$unused" -Recurse -Force
+}
 
 # The plugin cache is what lets libvlc start in 30 ms. See docs\internals.md.
-$cache = Start-Process "$Output\Iris.exe" '--build-cache' -Wait -PassThru
+$cache = Start-Process "$stage\Iris.exe" '--build-cache' -Wait -PassThru
 if ($cache.ExitCode) { throw 'The plugin cache could not be written.' }
 
-$size = (Get-ChildItem $Output -Recurse -File | Measure-Object Length -Sum).Sum / 1MB
-Write-Host ('Done: {0}\Iris.exe ({1:N0} MB with libvlc)' -f $Output, $size)
+& 'target\release\examples\pack.exe' "$stage\Iris.exe" $target "$stage\Finished.exe"
+if ($LASTEXITCODE) { throw 'libvlc could not be packed.' }
+New-Item -ItemType Directory $Output -Force | Out-Null
+Copy-Item "$stage\Finished.exe" "$Output\Iris.exe" -Force
+Write-Host ('Done: {0}\Iris.exe ({1:N1} MB)' -f $Output, ((Get-Item "$Output\Iris.exe").Length / 1MB))

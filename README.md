@@ -14,14 +14,15 @@ Everything above the picture is custom.
 
 ## Install
 
-Download the zip from the [latest release](https://github.com/rA9-001/Iris/releases/latest),
-unzip it wherever you want it to live and run `Iris.exe`. It needs Windows 10 or 11 (64-bit)
-and nothing else. `Iris.exe` and the `libvlc\` folder next to it must travel together. There is
-no installer, and nothing is written outside your own user account.
+Download `Iris.exe` from the [latest release](https://github.com/rA9-001/Iris/releases/latest),
+put it wherever you want it to live and run it. That one file is all there is: no installer, no
+runtime, just Windows 10 or 11 (64-bit). The first start unpacks the playback engine into
+`%LocalAppData%\Iris`, which takes half a second, once. Nothing is written outside your own user
+account.
 
 To make Windows open videos with it: start Iris, click *Set Iris as your default player*, then
 *Set up Iris*. `Iris.exe --set-default` does the same without a window, and `Iris.exe --remove`
-takes every key back out.
+takes every key and the unpacked engine back out.
 
 ## Controls
 
@@ -60,8 +61,8 @@ Requires [Rust](https://rustup.rs) with the MSVC toolchain.
 .\build.ps1
 ```
 
-That produces `dist\Iris.exe` and the `libvlc\` folder it needs, taking libvlc from VideoLAN's
-NuGet package. `cargo test` runs the tests.
+That produces `dist\Iris.exe` with everything inside, taking libvlc from VideoLAN's NuGet
+package. `cargo test` runs the tests.
 
 ## Docs
 

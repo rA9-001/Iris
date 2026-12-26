@@ -3,7 +3,7 @@
 //! The window never calls libvlc. It sends commands here and gets window messages back, so
 //! nothing the engine does, a slow disk included, can hold up the interface.
 
-use crate::{frame, mark};
+use crate::{bundle, frame, mark};
 use std::{
     ffi::{c_char, c_int, c_void, CStr, CString},
     path::{Path, PathBuf},
@@ -195,7 +195,7 @@ mod vlc_event {
 
 macro_rules! libvlc {
     ($($name:ident($($arg:ty),*) $(-> $ret:ty)?;)*) => {
-        /// The functions Iris uses, looked up in the libvlc.dll next to it.
+        /// The functions Iris uses, looked up in libvlc.dll.
         struct Vlc { $($name: unsafe extern "C" fn($($arg),*) $(-> $ret)?),* }
 
         impl Vlc {
@@ -238,10 +238,15 @@ libvlc! {
     video_take_snapshot(Handle, u32, *const c_char, u32, u32) -> c_int;
 }
 
-/// The folder libvlc.dll lives in, next to the exe.
-fn folder() -> PathBuf {
-    let exe = std::env::current_exe().unwrap_or_default();
-    exe.parent().unwrap_or(Path::new("")).join(r"libvlc\win-x64")
+/// The folder libvlc.dll lives in: unpacked from the exe, or next to one that carries none.
+fn folder() -> &'static Path {
+    static FOLDER: OnceLock<PathBuf> = OnceLock::new();
+    FOLDER.get_or_init(|| {
+        bundle::folder().unwrap_or_else(|| {
+            let exe = std::env::current_exe().unwrap_or_default();
+            exe.parent().unwrap_or(Path::new("")).join(r"libvlc\win-x64")
+        })
+    })
 }
 
 /// Loads libvlc and creates its instance.

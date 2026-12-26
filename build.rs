@@ -1,10 +1,11 @@
 /// DLLs only some code paths need. Loading them on first use keeps them out of the launch.
-const DELAY_LOADED: [&str; 5] = [
+const DELAY_LOADED: [&str; 6] = [
     "ole32.dll",
     "oleaut32.dll",
     "shell32.dll",
     "shlwapi.dll",
     "advapi32.dll",
+    "cabinet.dll",
 ];
 
 fn main() {
